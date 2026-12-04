@@ -1,3 +1,0 @@
-# GitHub adds a "Report a security vulnerability" card automatically
-# because private vulnerability reporting is enabled — no contact_links needed.
-blank_issues_enabled: true

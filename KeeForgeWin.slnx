@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/KeeForgeWin.App/KeeForgeWin.App.csproj" />
+    <Project Path="src/KeeForgeWin.Core/KeeForgeWin.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/KeeForgeWin.Tests/KeeForgeWin.Tests.csproj" />
+  </Folder>
+</Solution>
