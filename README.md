@@ -6,7 +6,7 @@ A KeePass password manager for Windows 10 and 11 (64-bit).
 
 **[Download](https://github.com/AmarNL/KeeForge-Win/releases)**: unzip and open `KeeForge-Win.exe`. There is nothing to install.
 
-> **Early version.** It hasn't been tested on a Windows PC yet, so try it on a copy of your vault first. The app isn't code-signed, so Windows may show a SmartScreen warning.
+> **Early version.** It runs on Windows, but try it on a copy of your vault first. The app isn't code-signed, so Windows may show a SmartScreen warning.
 
 ## What it does
 
