@@ -1,6 +1,6 @@
 # AGENTS.md
 
-KeeForge-Win is a C# (.NET 10, Avalonia) KeePass app for Windows. `README.md` describes the folders and the build.
+KeeForge-Win is a C# (.NET 10, Avalonia) KeePass app for Windows and Linux. `README.md` describes the folders and the build.
 
 - Choose the simplest implementation that fully meets the requirement. Use existing dependencies before adding new ones.
 - A save must never lose data. Edit the vault's XML in place so unknown elements survive, and keep the conflict check, backup and read-back in `Vault.Save`.

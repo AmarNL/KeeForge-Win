@@ -101,20 +101,26 @@ public sealed class Vault
         // The path hash keeps same-named vaults in different folders apart.
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(System.IO.Path.GetFullPath(Path))))[..8];
         var prefix = $"{System.IO.Path.GetFileNameWithoutExtension(Path)}-{id}-";
-        File.WriteAllBytes(System.IO.Path.Combine(dir, $"{prefix}{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.kdbx"), data);
+        WriteAtomically(System.IO.Path.Combine(dir, $"{prefix}{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}.kdbx"), data);
         foreach (var old in Directory.GetFiles(dir, prefix + "*.kdbx").OrderDescending().Skip(10)) File.Delete(old);
     }
 
     private static void WriteAtomically(string path, byte[] data)
     {
+        var exists = File.Exists(path);
+        // Update the file a link points to, instead of replacing the link with a copy.
+        if (exists) path = File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
         var temp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         try
         {
-            using (var s = new FileStream(temp, FileMode.CreateNew, FileAccess.Write))
+            using (var s = new FileStream(temp, options))
             {
                 s.Write(data);
                 s.Flush(flushToDisk: true);
             }
+            if (exists && !OperatingSystem.IsWindows()) File.SetUnixFileMode(temp, File.GetUnixFileMode(path));
             File.Move(temp, path, overwrite: true);
         }
         finally { File.Delete(temp); }

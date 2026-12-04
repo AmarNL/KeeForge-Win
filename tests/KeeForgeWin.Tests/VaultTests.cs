@@ -148,6 +148,27 @@ public sealed class VaultTests : IDisposable
     }
 
     [Fact]
+    public void Save_keeps_links_and_private_permissions()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        const UnixFileMode ownerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        var path = Copy("test.kdbx");
+        File.SetUnixFileMode(path, ownerOnly | UnixFileMode.GroupRead);
+        var link = Path.Combine(_dir, "link.kdbx");
+        File.CreateSymbolicLink(link, path);
+        var backups = Path.Combine(_dir, "backups");
+
+        var v = Vault.Open(link, "testpassword123", null);
+        v.AddGroup(v.Root, "Linked");
+        v.Save(backups);
+
+        Assert.NotNull(File.ResolveLinkTarget(link, false));
+        Assert.Contains(Vault.Open(path, "testpassword123", null).Root.Groups, g => g.Name == "Linked");
+        Assert.Equal(ownerOnly | UnixFileMode.GroupRead, File.GetUnixFileMode(path));
+        Assert.Equal(ownerOnly, File.GetUnixFileMode(Directory.GetFiles(backups).Single()));
+    }
+
+    [Fact]
     public void Creates_a_new_vault()
     {
         var path = Path.Combine(_dir, "new.kdbx");

@@ -4,7 +4,7 @@ using Avalonia.Threading;
 
 namespace KeeForgeWin.App;
 
-/// <summary>Copies secrets outside Windows clipboard history and cloud sync, and clears them after 30 seconds.</summary>
+/// <summary>Copies secrets outside Windows and KDE clipboard history, and clears them after 30 seconds.</summary>
 public sealed class SecretClipboard(IClipboard clipboard)
 {
     public const int Seconds = 30;
@@ -17,6 +17,8 @@ public sealed class SecretClipboard(IClipboard clipboard)
         if (OperatingSystem.IsWindows())
             foreach (var name in new[] { "ExcludeClipboardContentFromMonitorProcessing", "CanIncludeInClipboardHistory", "CanUploadToCloudClipboard" })
                 item.Set(DataFormat.CreateBytesPlatformFormat(name), new byte[4]);
+        else if (OperatingSystem.IsLinux())
+            item.Set(DataFormat.CreateBytesPlatformFormat("x-kde-passwordManagerHint"), "secret"u8.ToArray());
         var data = new DataTransfer();
         data.Add(item);
         await clipboard.SetDataAsync(data);
