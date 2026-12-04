@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Version>0.3.0</Version>
+    <Product>KeeForge-X</Product>
+    <Company>KeeForge-X contributors</Company>
+    <Copyright>GPL-3.0. Based on KeeForge.</Copyright>
+  </PropertyGroup>
+</Project>

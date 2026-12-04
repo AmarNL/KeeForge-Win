@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/App/KeeForgeX.App.csproj" />
+  <Project Path="src/Core/KeeForgeX.Core.csproj" />
+  <Project Path="tests/KeeForgeX.Tests.csproj" />
+</Solution>
