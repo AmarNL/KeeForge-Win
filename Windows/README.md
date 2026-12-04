@@ -28,4 +28,4 @@ dotnet publish Windows/src/KeeForgeWin.App -c Release -r win-x64 --self-containe
 
 ## License
 
-GPL-3.0, like KeeForge (see `LICENSE`). Also uses .NET, Avalonia, SkiaSharp, HarfBuzzSharp and BouncyCastle (MIT) and ANGLE (BSD-3-Clause).
+GPL-3.0, like KeeForge (see `LICENSE`). The libraries it includes and their licenses are in `THIRD-PARTY-NOTICES.txt`.
