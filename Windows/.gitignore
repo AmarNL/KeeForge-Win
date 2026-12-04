@@ -1,0 +1,5 @@
+bin/
+obj/
+dist/
+# The root ignore rule for Mac *.app bundles also matches this folder.
+!src/KeeForgeWin.App/

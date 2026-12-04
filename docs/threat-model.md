@@ -275,6 +275,16 @@ Provider limits remain: Google Drive has a window between its final revision and
 
 Automatic cloud key-file bookmark renewal defers while a pending upload exists, under the same commit lock used to publish upload intent. This keeps the bound preferences stable without preventing use of the resolved key-file URL. Explicit selection can rebind ready ordinary markers under that lock: each marker records authority for both the current and selected preference before the registry changes, and retires the old authority after confirmed publication. A partial transition blocks delivery until the current registry is durably reconfirmed and its matching authority retained. Uncertain, legacy and key-changing markers still require recovery; a new selection cannot settle an unknown remote outcome.
 
+## Windows app (KeeForge-Win)
+
+`Windows/` is a separate C# app that shares no code, keys or storage with the Apple apps. It makes no network requests; opening a website link hands an `http` or `https` address to the default browser.
+
+- **Vault file:** the header's key-derivation cost is bounded before any work runs, and every block is authenticated before parsing ([KdbxFile.cs](../Windows/src/KeeForgeWin.Core/KdbxFile.cs), [KdbxCrypto.cs](../Windows/src/KeeForgeWin.Core/KdbxCrypto.cs)). A save compares the open-time SHA-256, backs up the old file, reads the new data back, then replaces the file ([Vault.cs](../Windows/src/KeeForgeWin.Core/Vault.cs)). Another app writing between the comparison and the replacement can still be overwritten.
+- **On disk:** only recent vault paths and encrypted backups are stored, under `%LOCALAPPDATA%\KeeForge-Win`. Passwords and keys are never stored.
+- **Memory:** unlike the Apple apps, field values are plain text in memory while a vault is open, and .NET cannot reliably wipe them after locking. Malware running as the user, or a memory dump, can read them.
+- **Clipboard and screen:** copied values ask Windows to keep them out of clipboard history and cloud sync, and are cleared after 30 seconds or on lock. Screenshots are not blocked.
+- **Distribution:** the `.exe` is not code-signed and does not update itself.
+
 ## Severity calibration (Critical, High, Medium, Low)
 
 Severity applies to a validated failure with a demonstrated trust-boundary crossing. Impact, reachability, confidence, and missing evidence should be recorded separately.

@@ -1,3 +1,11 @@
+# KeeForge-Win
+
+An unofficial copy of [KeeForge](https://github.com/KeeForge/KeeForge) with a Windows app, made in December 2026.
+The Windows app is in [`Windows/`](Windows/README.md). Everything else is the original KeeForge source for iPhone, iPad and Mac,
+kept for reference; its README follows.
+
+---
+
 <p align="center">
   <img src=".github/assets/KeeForge-iOS-Default-1024x1024@1x.png" alt="KeeForge app icon" width="128" />
 </p>
