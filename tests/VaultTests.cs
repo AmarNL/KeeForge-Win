@@ -182,6 +182,69 @@ public sealed class VaultTests : IDisposable
         Assert.Throws<VaultConflictException>(() => Vault.Create(path, "x", null, "x").Save());
     }
 
+    [Fact]
+    public void Restore_duplicate_tags_and_expiry_survive_a_save()
+    {
+        var path = Copy("test.kdbx");
+        var v = Vault.Open(path, "testpassword123", null);
+        var e = Find(v, "Twitter");
+        var at = new DateTime(2031, 2, 3, 4, 5, 6, DateTimeKind.Utc);
+        v.UpdateEntry(e, new EntryEdit { Fields = e.Fields.Select(f => f.Name == "Password" ? f with { Value = "new" } : f).ToList(), Tags = ["one", "two"], Expiry = (true, at) });
+        v.Duplicate(e);
+        v.Save();
+
+        v = Vault.Open(path, "testpassword123", null);
+        var both = v.Root.AllEntries.Where(x => x.Title == "Twitter").ToList();
+        Assert.Equal(2, both.Select(x => x.Id).Distinct().Count());
+        Assert.All(both, x => Assert.Equal((at.ToLocalTime(), "one,two", "new"), (x.Expires!.Value, string.Join(",", x.Tags), x.Password)));
+        Assert.Equal(0, both[1].HistoryCount);
+
+        var (id, versions) = (both[0].Id, both[0].HistoryCount);
+        v.Restore(both[0], both[0].History[0]);
+        v.Save();
+        e = Vault.Open(path, "testpassword123", null).Root.AllEntries.Single(x => x.Id == id);
+        Assert.Equal(("twitterpass123", "new", versions + 1), (e.Password, e.History[0].Password, e.HistoryCount));
+    }
+
+    [Fact]
+    public void Master_key_changes_and_a_new_key_file_opens_the_vault()
+    {
+        var path = Copy("test.kdbx");
+        var key = Passwords.NewKeyFile();
+        var v = Vault.Open(path, "testpassword123", null);
+        var entries = v.Root.AllEntries.Select(Describe).ToList();
+        v.ChangeKey("next", key);
+        v.Save();
+        Assert.Throws<WrongKeyException>(() => Vault.Open(path, "testpassword123", null));
+        Assert.Throws<WrongKeyException>(() => Vault.Open(path, "next", null));
+        Assert.Equal(entries, Vault.Open(path, "next", key).Root.AllEntries.Select(Describe));
+        Assert.Equal(entries, v.Reopen().Root.AllEntries.Select(Describe));
+    }
+
+    [Fact]
+    public void References_and_moves()
+    {
+        var v = Vault.Open(Copy("test.kdbx"), "testpassword123", null);
+        var e = Find(v, "Twitter");
+        var r = v.AddEntry(v.Root, new EntryEdit { Fields = [new("Title", "Ref", false), new("Password", $"a{{REF:P@I:{e.HexId}}}b", true), new("UserName", "{REF:U@I:00}", false)] });
+        Assert.Equal(("atwitterpass123b", "{REF:U@I:00}"), (r.Password, r.UserName));
+        var (a, b) = (v.AddGroup(v.Root, "A"), v.AddGroup(v.Root, "B"));
+        v.Move(b, a);
+        Assert.Throws<VaultException>(() => v.Move(a, b));
+        Assert.Equal("B", a.Groups.Single().Name);
+    }
+
+    [Fact]
+    public void Generator_and_strength()
+    {
+        var all = Passwords.Generate(new());
+        Assert.True(all.Length == 20 && !all.Any("Il1O0|`'\"".Contains));
+        Assert.Equal(4, Passwords.Strength(all).Level);
+        var phrase = Passwords.Generate(new() { Passphrase = true });
+        Assert.Equal((6, 78), (phrase.Split('-').Length, Passwords.Strength(phrase).Bits));
+        Assert.Equal(1, Passwords.Strength("demo").Level);
+    }
+
     [Theory]
     [InlineData("SHA1", 59, "94287082", "12345678901234567890")]
     [InlineData("SHA256", 59, "46119246", "12345678901234567890123456789012")]
@@ -197,5 +260,19 @@ public sealed class VaultTests : IDisposable
         Assert.Equal(Totp.Base32("JBSWY3DPEHPK3PXP"), t.Secret);
         Assert.Equal(6, Totp.Parse("key=JBSWY3DPEHPK3PXP&step=60")!.Digits);
         Assert.Null(Totp.Parse("otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP"));
+    }
+
+    [Fact]
+    public void Reopens_with_the_key_the_file_still_has()
+    {
+        var path = Path.Combine(_dir, "reopen.kdbx");
+        var v = Vault.Create(path, "old", null, "Reopen");
+        v.Save();
+        v.ChangeKey("new", null);
+        Assert.Equal("Reopen", v.Reopen().Name);
+        v.Save();
+        Assert.Equal("Reopen", v.Reopen().Name);
+        Assert.Throws<WrongKeyException>(() => Vault.Open(path, "old", null));
+        Assert.Throws<VaultException>(() => v.Entry("gone"));
     }
 }

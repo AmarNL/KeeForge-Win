@@ -1,14 +1,150 @@
-<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:a="using:KeeForgeX.App"
              x:Class="KeeForgeX.App.App" Name="KeeForge-X" RequestedThemeVariant="Default">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Page" Color="#F5F5F7" />
+          <SolidColorBrush x:Key="Side" Color="#ECECEE" />
+          <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="Text" Color="#1D1D1F" />
+          <SolidColorBrush x:Key="Secondary" Color="#6E6E75" />
+          <SolidColorBrush x:Key="Line" Color="#1F000000" />
+          <SolidColorBrush x:Key="Band" Color="#08000000" />
+          <SolidColorBrush x:Key="Hover" Color="#10000000" />
+          <SolidColorBrush x:Key="Fill" Color="#1A000000" />
+          <SolidColorBrush x:Key="Accent" Color="#3070CC" />
+          <SolidColorBrush x:Key="Selected" Color="#0A63D8" />
+          <SolidColorBrush x:Key="Digits" Color="#2F7FF0" />
+          <SolidColorBrush x:Key="Symbols" Color="#E57A00" />
+          <SolidColorBrush x:Key="Success" Color="#28A745" />
+          <SolidColorBrush x:Key="Warning" Color="#C46A00" />
+          <SolidColorBrush x:Key="Danger" Color="#D70015" />
+          <SolidColorBrush x:Key="DangerBand" Color="#14D70015" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#30000000" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#55000000" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#30000000" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#55000000" />
+          <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="#30000000" />
+          <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="#55000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#30000000" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#55000000" />
+          <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#30000000" />
+          <SolidColorBrush x:Key="RadioButtonOuterEllipseStrokePointerOver" Color="#55000000" />
+          <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0A000000" />
+          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#0A000000" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Page" Color="#1E1E20" />
+          <SolidColorBrush x:Key="Side" Color="#2A2A2D" />
+          <SolidColorBrush x:Key="Surface" Color="#1E1E20" />
+          <SolidColorBrush x:Key="Text" Color="#F2F2F4" />
+          <SolidColorBrush x:Key="Secondary" Color="#98989F" />
+          <SolidColorBrush x:Key="Line" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="Band" Color="#0DFFFFFF" />
+          <SolidColorBrush x:Key="Hover" Color="#14FFFFFF" />
+          <SolidColorBrush x:Key="Fill" Color="#26FFFFFF" />
+          <SolidColorBrush x:Key="Accent" Color="#5E9BFF" />
+          <SolidColorBrush x:Key="Selected" Color="#0A5BC9" />
+          <SolidColorBrush x:Key="Digits" Color="#6CB4FF" />
+          <SolidColorBrush x:Key="Symbols" Color="#FF9F0A" />
+          <SolidColorBrush x:Key="Success" Color="#30D158" />
+          <SolidColorBrush x:Key="Warning" Color="#FF9F0A" />
+          <SolidColorBrush x:Key="Danger" Color="#FF453A" />
+          <SolidColorBrush x:Key="DangerBand" Color="#26FF453A" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#60FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#60FFFFFF" />
+          <SolidColorBrush x:Key="CalendarDatePickerBorderBrush" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="CalendarDatePickerBorderBrushPointerOver" Color="#60FFFFFF" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#60FFFFFF" />
+          <SolidColorBrush x:Key="RadioButtonOuterEllipseStroke" Color="#38FFFFFF" />
+          <SolidColorBrush x:Key="RadioButtonOuterEllipseStrokePointerOver" Color="#60FFFFFF" />
+          <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#0AFFFFFF" />
+          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#0AFFFFFF" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
+      <x:Double x:Key="TextControlThemeMinHeight">30</x:Double>
+      <x:Double x:Key="ComboBoxMinHeight">30</x:Double>
+      <x:Double x:Key="ListBoxItemMinHeight">0</x:Double>
+      <Thickness x:Key="TextControlThemePadding">9,6,8,6</Thickness>
+      <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#0F766E" />
-        <ColorPaletteResources x:Key="Dark" Accent="#14A89B" />
+        <ColorPaletteResources x:Key="Light" Accent="#0A63D8" RegionColor="#F5F5F7" />
+        <ColorPaletteResources x:Key="Dark" Accent="#3D86F0" RegionColor="#1E1E20" />
       </FluentTheme.Palettes>
     </FluentTheme>
-    <Style Selector="TextBlock.muted"><Setter Property="Opacity" Value="0.65" /><Setter Property="FontSize" Value="12" /></Style>
-    <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
-    <Style Selector="Border.pane"><Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" /><Setter Property="BorderThickness" Value="0,0,1,0" /></Style>
+
+    <Style Selector="Window"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{DynamicResource Text}" /><Setter Property="Background" Value="{DynamicResource Page}" /></Style>
+    <Style Selector="FlyoutPresenter"><Setter Property="Padding" Value="14" /><Setter Property="MaxWidth" Value="420" /><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="ComboBox"><Setter Property="HorizontalContentAlignment" Value="Left" /></Style>
+    <Style Selector="MenuItem"><Setter Property="FontSize" Value="13" /></Style>
+    <Style Selector="CheckBox"><Setter Property="MinHeight" Value="26" /><Setter Property="MinWidth" Value="0" /></Style>
+    <Style Selector="RadioButton"><Setter Property="MinHeight" Value="26" /><Setter Property="MinWidth" Value="0" /></Style>
+    <Style Selector="TextBox.bare"><Setter Property="Padding" Value="8,4" /><Setter Property="MinHeight" Value="28" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+
+    <Style Selector=":is(Control).secondary"><Setter Property="TextElement.Foreground" Value="{DynamicResource Secondary}" /></Style>
+    <Style Selector=":is(Control).accent"><Setter Property="TextElement.Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector=":is(Control).success"><Setter Property="TextElement.Foreground" Value="{DynamicResource Success}" /></Style>
+    <Style Selector=":is(Control).warning"><Setter Property="TextElement.Foreground" Value="{DynamicResource Warning}" /></Style>
+    <Style Selector=":is(Control).danger"><Setter Property="TextElement.Foreground" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="TextBlock.small"><Setter Property="FontSize" Value="11" /></Style>
+    <Style Selector="TextBlock.bold"><Setter Property="FontWeight" Value="SemiBold" /></Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Surface}" /><Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="12" /><Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.line"><Setter Property="Background" Value="{DynamicResource Line}" /><Setter Property="Height" Value="1" /></Style>
+    <Style Selector="Border.band"><Setter Property="Background" Value="{DynamicResource Band}" /></Style>
+    <Style Selector="Border.failure"><Setter Property="Background" Value="{DynamicResource DangerBand}" /><Setter Property="CornerRadius" Value="9" /><Setter Property="Padding" Value="12,10" /></Style>
+    <Style Selector="Border.pill"><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Padding" Value="5,1" /></Style>
+    <Style Selector="Border.side"><Setter Property="Background" Value="{DynamicResource Side}" /></Style>
+    <Style Selector="Border.surface"><Setter Property="Background" Value="{DynamicResource Surface}" /></Style>
+
+    <!-- Buttons: plain icons and rows, grey capsules, and the blue main action. -->
+    <Style Selector="Button.icon, Button.row">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" /></Style>
+    <Style Selector="Button.row"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="Padding" Value="8,0" /></Style>
+    <Style Selector="Button.icon:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Hover}" />
+    </Style>
+    <Style Selector="Button.icon:disabled /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="Button.capsule, Button.primary, Button.alarm"><Setter Property="CornerRadius" Value="15" /><Setter Property="Padding" Value="14,0" /><Setter Property="Height" Value="28" /><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="Button.capsule"><Setter Property="Background" Value="{DynamicResource Fill}" /></Style>
+    <Style Selector="Button.primary, Button.alarm"><Setter Property="Background" Value="{DynamicResource Selected}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.alarm"><Setter Property="Background" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.alarm:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.alarm:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Selected}" /><Setter Property="Foreground" Value="White" /><Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.alarm:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.alarm:pressed /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource Danger}" /></Style>
+    <Style Selector="Button.link"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" /><Setter Property="Foreground" Value="{DynamicResource Accent}" /></Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Accent}" /><Setter Property="Opacity" Value="0.75" />
+    </Style>
+
+    <!-- Lists: grey selection in the sidebar, blue in the entry list. -->
+    <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="ListBoxItem"><Setter Property="CornerRadius" Value="7" /><Setter Property="Padding" Value="8,0" /></Style>
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="ListBox.grey ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource Fill}" /><Setter Property="Foreground" Value="{DynamicResource Text}" /></Style>
+    <Style Selector="ListBox.blue ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="{DynamicResource Selected}" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBox.blue ListBoxItem:selected :is(Control).secondary, ListBox.blue ListBoxItem:selected :is(Control).accent, ListBox.blue ListBoxItem:selected :is(Control).danger">
+      <Setter Property="TextElement.Foreground" Value="#DDFFFFFF" />
+    </Style>
+    <Style Selector="ListBox.blue ListBoxItem:selected a|Glyph.standard"><Setter Property="Foreground" Value="White" /></Style>
+
+    <Style Selector="GridSplitter"><Setter Property="Background" Value="{DynamicResource Line}" /><Setter Property="MinWidth" Value="1" /><Setter Property="Width" Value="1" /></Style>
   </Application.Styles>
 </Application>

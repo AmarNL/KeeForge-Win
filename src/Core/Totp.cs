@@ -90,19 +90,3 @@ public sealed record Totp(byte[] Secret, int Period = 30, int Digits = 6, string
         return output.ToArray();
     }
 }
-
-public static class PasswordGenerator
-{
-    private const string Lower = "abcdefghijkmnopqrstuvwxyz", Upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", Digits = "23456789", Symbols = "!@#$%^&*()-_=+[]{};:,.?";
-
-    /// <summary>Look-alike characters (l, I, O, 0, 1) are left out. Each chosen set appears at least once.</summary>
-    public static string Generate(int length = 20, bool symbols = true)
-    {
-        string[] sets = symbols ? [Lower, Upper, Digits, Symbols] : [Lower, Upper, Digits];
-        while (true)
-        {
-            var s = RandomNumberGenerator.GetString(string.Concat(sets), length);
-            if (sets.All(set => s.Any(set.Contains))) return s;
-        }
-    }
-}

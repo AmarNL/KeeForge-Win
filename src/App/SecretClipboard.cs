@@ -4,10 +4,9 @@ using Avalonia.Threading;
 
 namespace KeeForgeX.App;
 
-/// <summary>Copies secrets outside Windows and KDE clipboard history, and clears them after 30 seconds.</summary>
+/// <summary>Copies secrets outside Windows and KDE clipboard history, and clears them after the time in Settings.</summary>
 public sealed class SecretClipboard(IClipboard clipboard)
 {
-    public const int Seconds = 30;
     private string? _copied;
     private DispatcherTimer? _timer;
 
@@ -24,7 +23,8 @@ public sealed class SecretClipboard(IClipboard clipboard)
         await clipboard.SetDataAsync(data);
         _copied = text;
         _timer?.Stop();
-        _timer = new DispatcherTimer(TimeSpan.FromSeconds(Seconds), DispatcherPriority.Normal, async (_, _) => await Clear());
+        if (AppData.Settings.ClearClipboard is not (> 0 and var seconds)) return;
+        _timer = new DispatcherTimer(TimeSpan.FromSeconds(seconds), DispatcherPriority.Normal, async (_, _) => await Clear());
         _timer.Start();
     }
 

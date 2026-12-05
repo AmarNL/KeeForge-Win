@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -18,20 +20,21 @@ public sealed class Vault
 
     private readonly KdbxFile _file;
     private readonly XDocument _doc;
-    private readonly byte[] _composite;
+    private byte[] _composite, _diskKey;
     private byte[]? _diskHash;
 
     public string Path { get; private set; }
     public bool ReadOnly => _file.ReadOnly;
     public bool Dirty { get; private set; }
     public VaultGroup Root { get; }
+    public string Format => $"KDBX {_file.Major}.{_file.Minor}";
     public string Name => Meta.Element("DatabaseName")?.Value is { Length: > 0 } n ? n : System.IO.Path.GetFileNameWithoutExtension(Path);
 
     private XElement Meta => _doc.Root!.Element("Meta")!;
 
     private Vault(string path, KdbxFile file, XDocument doc, byte[] composite, byte[]? diskHash)
     {
-        (Path, _file, _doc, _composite, _diskHash) = (path, file, doc, composite, diskHash);
+        (Path, _file, _doc, _composite, _diskKey, _diskHash) = (path, file, doc, composite, composite, diskHash);
         if (doc.Root?.Name != "KeePassFile" || doc.Root.Element("Meta") == null || doc.Root.Element("Root")?.Element("Group") is not { } root)
             throw new VaultException("The vault's contents are damaged.");
         Root = new VaultGroup(this, root);
@@ -88,8 +91,20 @@ public sealed class Vault
         var data = Encode();
         if (current != null && backupDir != null) Backup(current, backupDir);
         WriteAtomically(Path, data);
-        _diskHash = SHA256.HashData(data);
+        (_diskHash, _diskKey) = (SHA256.HashData(data), _composite);
         Dirty = false;
+    }
+
+    /// <summary>Reads the file again with the key it was last saved with, as another app left it.</summary>
+    public Vault Reopen() => Open(Path, File.ReadAllBytes(Path), [.. _diskKey]);
+
+    /// <summary>The next save locks the vault with the new key; backups made earlier keep the old one.</summary>
+    public void ChangeKey(string? password, byte[]? keyFile)
+    {
+        if (string.IsNullOrEmpty(password) && keyFile == null) throw new VaultException("Choose a password or a key file.");
+        Changing();
+        _composite = KdbxCrypto.CompositeKey(password, keyFile);
+        Meta.Set("MasterKeyChanged", Now());
     }
 
     /// <summary>Writes an encrypted copy elsewhere and leaves this vault's own file and state alone.</summary>
@@ -198,6 +213,48 @@ public sealed class Vault
 
     public void UpdateEntry(VaultEntry entry, EntryEdit edit)
     {
+        KeepVersion(entry);
+        Apply(entry, edit);
+    }
+
+    /// <summary>Brings back an earlier version and keeps the current one in the history.</summary>
+    public void Restore(VaultEntry entry, VaultEntry version)
+    {
+        Changing();
+        var old = new XElement(version.Element);
+        KeepVersion(entry);
+        var history = entry.Element.Element("History")!;
+        history.Remove();
+        entry.Element.ReplaceNodes(old.Nodes().Where(n => n is not XElement { Name.LocalName: "History" or "UUID" }));
+        entry.Element.AddFirst(new XElement("UUID", (string?)version.Element.Element("UUID")));
+        entry.Element.Add(history);
+        Touch(entry.Element, "LastModificationTime", "LastAccessTime");
+    }
+
+    public VaultEntry Duplicate(VaultEntry entry)
+    {
+        Changing();
+        var el = new XElement(entry.Element);
+        el.Elements("History").Remove();
+        el.Elements("PreviousParentGroup").Remove();
+        el.Set("UUID", NewUuid());
+        entry.Element.AddAfterSelf(el);
+        Touch(el, "CreationTime", "LastModificationTime", "LastAccessTime", "LocationChanged");
+        return new VaultEntry(this, el);
+    }
+
+    public void SetIcon(VaultEntry entry, int icon)
+    {
+        Changing();
+        KeepVersion(entry);
+        entry.Element.Set("IconID", icon.ToString());
+        entry.Element.Elements("CustomIconUUID").Remove();
+        Touch(entry.Element, "LastModificationTime");
+    }
+
+    private void KeepVersion(VaultEntry entry)
+    {
+        Changing();
         var history = entry.Element.Element("History");
         if (history == null) entry.Element.Add(history = new XElement("History"));
         var old = new XElement(entry.Element);
@@ -205,7 +262,6 @@ public sealed class Vault
         history.Add(old);
         if (int.TryParse(Meta.Element("HistoryMaxItems")?.Value, out var max) && max >= 0)
             while (history.Elements("Entry").Count() > max) history.Elements("Entry").First().Remove();
-        Apply(entry, edit);
     }
 
     private void Apply(VaultEntry entry, EntryEdit edit)
@@ -235,7 +291,17 @@ public sealed class Vault
             if (index < 0) { _file.Binaries.Add(item); index = _file.Binaries.Count - 1; }
             Insert(el, new XElement("Binary", new XElement("Key", name), new XElement("Value", new XAttribute("Ref", index))));
         }
+        if (edit.Tags is { } tags)
+        {
+            if (el.Element("Tags") == null) Insert(el, new XElement("Tags"));
+            el.Set("Tags", Clean(string.Join(';', tags), false));
+        }
         Touch(el, "LastModificationTime", "LastAccessTime");
+        if (edit.Expiry is { } expiry)
+        {
+            el.Element("Times")!.Set("Expires", expiry.On ? "True" : "False");
+            if (expiry.On) el.Element("Times")!.Set("ExpiryTime", Stamp(expiry.At));
+        }
     }
 
     /// <summary>Unprotected text is stored as XML, which cannot hold control characters.</summary>
@@ -264,7 +330,25 @@ public sealed class Vault
         Touch(group.Element, "LastModificationTime");
     }
 
-    public void Move(VaultEntry entry, VaultGroup target) => Move(entry.Element, target.Element);
+    public void Move(VaultItem item, VaultGroup target)
+    {
+        if (item.Element == Root.Element || target.Element.AncestorsAndSelf().Contains(item.Element)) throw new VaultException("A group cannot move into itself.");
+        Move(item.Element, target.Element);
+    }
+
+    /// <summary>The group a deleted item came from, when the vault recorded it and it still exists.</summary>
+    public VaultGroup? PreviousGroup(VaultItem item)
+    {
+        var id = (string?)item.Element.Element("PreviousParentGroup");
+        var el = string.IsNullOrEmpty(id) ? null : Root.Element.DescendantsAndSelf("Group").FirstOrDefault(g => (string?)g.Element("UUID") == id);
+        return el == null || InBin(new VaultGroup(this, el)) ? null : new VaultGroup(this, el);
+    }
+
+    /// <summary>The same entry or group by its ID, also after the file was read again.</summary>
+    public VaultEntry Entry(string id) => Root.AllEntries.FirstOrDefault(e => e.Id == id) ?? throw new VaultException("That entry is no longer in the vault.");
+    public VaultGroup Group(string id) => Root.AllGroups.FirstOrDefault(g => g.Id == id) ?? throw new VaultException("That group is no longer in the vault.");
+
+    public bool InBin(VaultItem item) => RecycleBin() is { } bin && item.Element.AncestorsAndSelf().Contains(bin.Element);
 
     private void Move(XElement item, XElement target)
     {
@@ -356,10 +440,38 @@ public sealed class Vault
     }
 
     /// <summary>KDBX 4 times: base64 of the seconds since 0001-01-01 UTC.</summary>
-    private static string Now() => Convert.ToBase64String(BitConverter.GetBytes(DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond));
+    private static string Now() => Stamp(DateTime.UtcNow);
+    private static string Stamp(DateTime utc) => Convert.ToBase64String(BitConverter.GetBytes(utc.Ticks / TimeSpan.TicksPerSecond));
+
+    internal byte[]? CustomIcon(string id)
+    {
+        try { return Meta.Element("CustomIcons")?.Elements("Icon").FirstOrDefault(i => (string?)i.Element("UUID") == id)?.Element("Data")?.Value is { } d ? Convert.FromBase64String(d) : null; }
+        catch (FormatException) { return null; }
+    }
+
+    /// <summary>Fills in KeePass field references such as {REF:P@I:uuid}. Unknown ones stay as they are.</summary>
+    public string Resolve(string text, int depth = 0)
+    {
+        if (depth > 8 || !text.Contains("{REF:", StringComparison.OrdinalIgnoreCase)) return text;
+        return Reference.Replace(text, m =>
+        {
+            var want = m.Groups[3].Value;
+            string Get(VaultEntry e, string code) => code.ToUpperInvariant() switch
+            { "T" => e.Title, "U" => e.RawUserName, "P" => e["Password"], "A" => e["URL"], "N" => e["Notes"], _ => e.HexId };
+            var hit = Root.AllEntries.FirstOrDefault(e => m.Groups[2].Value.ToUpperInvariant() == "I"
+                ? e.HexId.Equals(want, StringComparison.OrdinalIgnoreCase) : Get(e, m.Groups[2].Value).Contains(want, StringComparison.OrdinalIgnoreCase));
+            return hit == null ? m.Value : Resolve(Get(hit, m.Groups[1].Value), depth + 1);
+        });
+    }
+
+    private static readonly Regex Reference = new(@"\{REF:([TUPANI])@([TUPANI]):([^}]+)\}", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>Wipes the key. The vault cannot be saved afterwards.</summary>
-    public void Close() => CryptographicOperations.ZeroMemory(_composite);
+    public void Close()
+    {
+        CryptographicOperations.ZeroMemory(_composite);
+        CryptographicOperations.ZeroMemory(_diskKey);
+    }
 }
 
 internal static class XmlExtensions
@@ -376,6 +488,28 @@ public abstract class VaultItem(Vault vault, XElement element)
     internal XElement Element { get; } = element;
     protected Vault Vault { get; } = vault;
     public string Id => (string?)Element.Element("UUID") ?? "";
+    public int Icon => int.TryParse((string?)Element.Element("IconID"), out var i) ? i : 0;
+    public byte[]? CustomIcon => (string?)Element.Element("CustomIconUUID") is { Length: > 0 } id ? Vault.CustomIcon(id) : null;
+    public DateTime? Created => Time("CreationTime");
+    public DateTime? Modified => Time("LastModificationTime");
+    public DateTime? Expires => string.Equals((string?)Element.Element("Times")?.Element("Expires"), "True", StringComparison.OrdinalIgnoreCase) ? Time("ExpiryTime") : null;
+    public VaultGroup? Parent => Element.Parent is { } p && p.Name == "Group" ? new VaultGroup(Vault, p) : null;
+    public override bool Equals(object? o) => o is VaultItem i && i.Element == Element;
+    public override int GetHashCode() => Element.GetHashCode();
+
+    /// <summary>Local time. KDBX 4 stores base64 seconds, KDBX 3.1 an ISO date.</summary>
+    private DateTime? Time(string name)
+    {
+        var text = (string?)Element.Element("Times")?.Element(name) ?? "";
+        var bytes = new byte[8];
+        if (Convert.TryFromBase64String(text, bytes, out var n) && n == 8)
+        {
+            var seconds = BitConverter.ToInt64(bytes);
+            return seconds >= 0 && seconds <= DateTime.MaxValue.Ticks / TimeSpan.TicksPerSecond
+                ? new DateTime(seconds * TimeSpan.TicksPerSecond, DateTimeKind.Utc).ToLocalTime() : null;
+        }
+        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var d) ? d.ToLocalTime() : null;
+    }
 }
 
 public sealed class VaultGroup(Vault vault, XElement element) : VaultItem(vault, element)
@@ -384,6 +518,8 @@ public sealed class VaultGroup(Vault vault, XElement element) : VaultItem(vault,
     public IEnumerable<VaultGroup> Groups => Element.Elements("Group").Select(g => new VaultGroup(Vault, g));
     public IEnumerable<VaultEntry> Entries => Element.Elements("Entry").Select(e => new VaultEntry(Vault, e));
     public IEnumerable<VaultEntry> AllEntries => Entries.Concat(Groups.SelectMany(g => g.AllEntries));
+    /// <summary>This group and everything below it.</summary>
+    public IEnumerable<VaultGroup> AllGroups => Groups.SelectMany(g => g.AllGroups).Prepend(this);
 }
 
 public sealed record Field(string Name, string Value, bool Protected);
@@ -393,6 +529,9 @@ public sealed class EntryEdit
     public List<Field> Fields { get; init; } = [];
     public HashSet<string> RemoveAttachments { get; init; } = [];
     public Dictionary<string, byte[]> AddAttachments { get; init; } = [];
+    /// <summary>Null leaves the tags or the expiry date as they are.</summary>
+    public List<string>? Tags { get; init; }
+    public (bool On, DateTime At)? Expiry { get; init; }
 }
 
 public sealed class VaultEntry(Vault vault, XElement element) : VaultItem(vault, element)
@@ -401,8 +540,19 @@ public sealed class VaultEntry(Vault vault, XElement element) : VaultItem(vault,
 
     public string this[string field] => (string?)Element.Elements("String").FirstOrDefault(s => (string?)s.Element("Key") == field)?.Element("Value") ?? "";
     public string Title => this["Title"];
-    public string UserName => this["UserName"];
-    public string GroupName => (string?)Element.Parent?.Element("Name") ?? "";
+    public string RawUserName => this["UserName"];
+    public string UserName => Vault.Resolve(RawUserName);
+    public string Password => Vault.Resolve(this["Password"]);
+    public string HexId { get { try { return Convert.ToHexString(Convert.FromBase64String(Id)); } catch (FormatException) { return ""; } } }
+    public List<string> Tags => ((string?)Element.Element("Tags") ?? "").Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToList();
+    public bool Expired => Expires <= DateTime.Now;
+    public string Passkey => this["KPEX_PASSKEY_RELYING_PARTY"];
+    /// <summary>Newest first.</summary>
+    public List<VaultEntry> History => (Element.Element("History")?.Elements("Entry") ?? []).Reverse().Select(e => new VaultEntry(Vault, e)).ToList();
+    public Func<string, string> Resolve => s => Vault.Resolve(s);
+
+    /// <summary>Fields another part of the app shows or that only a program uses.</summary>
+    public static bool IsInternal(string name) => Standard.Contains(name) || Totp.IsTotpField(name) || name.StartsWith("KPEX_PASSKEY_") || name.StartsWith("KP2A_URL");
     public int HistoryCount => Element.Element("History")?.Elements("Entry").Count() ?? 0;
     public Totp? Totp => Totp.From(this);
 
