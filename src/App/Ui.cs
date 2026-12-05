@@ -179,12 +179,18 @@ public static class Ui
 
     public static TextBlock Centre(TextBlock t) { t.TextAlignment = TextAlignment.Center; return t; }
 
-    /// <summary>The gold key on dark ink, as in the app icon.</summary>
-    public static Border Logo(double size) => new()
+    /// <summary>The gold key and X on dark ink, as in the app icon.</summary>
+    public static Border Logo(double size)
     {
-        Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.23), Background = new SolidColorBrush(Color.Parse("#1E2238")),
-        Child = new Glyph("goldkey", size * 0.66) { Foreground = new SolidColorBrush(Color.Parse("#E8B84B")), HorizontalAlignment = HorizontalAlignment.Center },
-    };
+        var gold = new SolidColorBrush(Color.Parse("#E8B84B"));
+        var key = new Glyph("goldkey", size * 0.62) { Foreground = gold, Margin = new Thickness(size * 0.12, 0, 0, size * 0.04), HorizontalAlignment = HorizontalAlignment.Left };
+        var x = new Glyph("bigx", size * 0.34) { Foreground = gold, Margin = new Thickness(0, 0, size * 0.13, size * 0.21), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
+        return new Border
+        {
+            Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.23), Background = new SolidColorBrush(Color.Parse("#1E2238")),
+            Child = new Panel { Children = { key, x } },
+        };
+    }
 
     public static string Plural(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
 

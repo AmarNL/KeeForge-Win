@@ -18,8 +18,9 @@ public sealed class SettingsWindow : Window
         var about = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
         var logo = Ui.Logo(72);
         logo.HorizontalAlignment = HorizontalAlignment.Center;
-        about.Children.AddRange([logo, Ui.Centre(Ui.Text("KeeForge-X", "bold", 20)), Ui.Centre(Ui.Text($"Version {DatabasesWindow.Version}", "secondary")),
+        about.Children.AddRange([logo, Ui.Centre(Ui.Text("KeeForge-X", "bold", 20)), Ui.Centre(Ui.Text(DatabasesWindow.Made, "secondary")), Ui.Centre(Ui.Text($"Version {DatabasesWindow.Version}", "secondary", 12)),
             Ui.Centre(Ui.Wrapped("Based on KeeForge, a KeePass app for iPhone, iPad and Mac. Free software under the GPL-3.0 license.", "secondary", 12)),
+            Ui.Centre(Ui.Text(DatabasesWindow.Author, "secondary", 12)),
             Centred(Ui.Button("Source Code and Licenses", "link", () => Launcher.LaunchUriAsync(new Uri("https://github.com/AmarNL/KeeForge-X"))))]);
 
         Content = new TabControl

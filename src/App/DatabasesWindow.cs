@@ -11,6 +11,7 @@ namespace KeeForgeX.App;
 /// <summary>The list of databases, and where new ones are made.</summary>
 public sealed class DatabasesWindow : Window
 {
+    public const string Made = "for Windows and Linux", Author = "Made by Amar Rassam";
     public static string Version => Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
 
     private readonly ListBox _list = new ListBox { Name = "Databases", Margin = new Thickness(8, 0) }.With("grey");
@@ -38,7 +39,7 @@ public sealed class DatabasesWindow : Window
         var brand = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center, Spacing = 4,
-            Children = { logo, new Border { Height = 8 }, Ui.Centre(Ui.Text("KeeForge-X", "bold", 26)), Ui.Centre(Ui.Text($"Version {Version}", "secondary", 12)) },
+            Children = { logo, new Border { Height = 8 }, Ui.Centre(Ui.Text("KeeForge-X", "bold", 26)), Ui.Centre(Ui.Text(Made, "secondary")), Ui.Centre(Ui.Text($"Version {Version}", "secondary", 12)) },
         };
         var actions = Ui.Column(0, Action("newdb", "New Database…", NewDatabase), Action("openfile", "Open Database File…", OpenFile),
             Action("gear", "Settings…", () => { App.ShowSettings(); return Task.CompletedTask; }));
@@ -48,7 +49,10 @@ public sealed class DatabasesWindow : Window
         var heading = Ui.Text("Databases", "secondary small bold");
         heading.Margin = new Thickness(18, 16, 0, 8);
         DockPanel.SetDock(heading, Dock.Top);
-        var right = new Border { Child = new DockPanel { Children = { heading, new Panel { Children = { _list, _empty } } } } }.With("surface");
+        var author = Ui.Text(Author, "secondary", 11);
+        (author.HorizontalAlignment, author.Margin) = (HorizontalAlignment.Right, new Thickness(0, 6, 16, 12));
+        DockPanel.SetDock(author, Dock.Bottom);
+        var right = new Border { Child = new DockPanel { Children = { heading, author, new Panel { Children = { _list, _empty } } } } }.With("surface");
         Content = Ui.Columns("260,*", left, right);
 
         _list.DoubleTapped += (_, _) => OpenSelected();

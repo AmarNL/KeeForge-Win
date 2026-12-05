@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Product>KeeForge-X</Product>
     <Company>KeeForge-X contributors</Company>
     <Copyright>GPL-3.0. Based on KeeForge.</Copyright>
